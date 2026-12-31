@@ -6,8 +6,10 @@
  * 只做一件事：在 / 命令面板注册「任务交接」，把一段固定的交接指令注入给当前 AI。
  * AI 收到指令后，用内置 write 工具把交接文档写到工作区根目录的 HANDOFF.md。
  *
+ * 入口为 PluginApi v6 的 apply(ctx)：装载期调用一次。
+ *
  * 触发方式只有命令面板：
- *   registerCommandProvider 的 parse() 返回 appendix，由宿主作为 origin='system'
+ *   ctx.commands.registerProvider 的 parse() 返回 appendix，由宿主作为 origin='system'
  *   注入块随用户消息落库。
  *
  * 直接输入 /handoff 是刻意不支持的：它会被当作普通文本，避免和普通字符串混淆。
@@ -58,24 +60,27 @@ class HandoffPlugin {
     this.manifest = {
       id: PLUGIN_ID,
       name: "任务交接",
-      version: "0.1.1",
+      version: "0.1.2",
       description: "注册 /handoff 命令，让当前 AI 生成任务交接文件 HANDOFF.md",
       author: "donggua-zen",
       category: "user",
       main: "index.js",
-      apiVersion: 2,
+      apiVersion: 6,
       icon: "assets/icon.svg",
       permissions: ["prompt"],
     };
+    this.ctx = null;
   }
 
-  async onLoad(api) {
-    this.registerCommand(api);
+  /** 装载期：注册命令提供者（禁用再启用不会重复调用） */
+  async apply(ctx) {
+    this.ctx = ctx;
+    this.registerCommand(ctx);
   }
 
   /** 命令面板：输入 / 时出现「任务交接」，选中后插入 [/handoff:handoff] 标签 */
-  registerCommand(api) {
-    api.registerCommandProvider({
+  registerCommand(ctx) {
+    ctx.commands.registerProvider({
       id: PLUGIN_ID,
       trigger: "slash",
       fetchItems() {
